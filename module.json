@@ -143,6 +143,7 @@
           },
           "text": {
             "type": "string",
+            "description": "Op-amp (ideal): \"a x1 y1 x2 y2 0 15 -15\", or XML <a x=\"x1 y1 x2 y2\" f=\"0\" ma=\"15\" mi=\"-15\"/>. (x2, y2) is the output. (x1, y1) is midway between the two inputs and is not a pin: drawn left to right, the - input is at (x1, y1-16) and the + input at (x1, y1+16). LED: \"162 x1 y1 x2 y2 2 default-led 1 0 0 0.01\", or XML <LED x=\"x1 y1 x2 y2\" f=\"0\"/>; \"d\" is an ordinary diode. Wires join only at their ends. Elements the simulator cannot read are dropped without an error.",
             "minLength": 1,
             "maxLength": 20000
           }
@@ -172,6 +173,22 @@
             "title": "Voltage divider",
             "format": "circuitjs-text",
             "text": "$ 1 0.000005 10 50 5 50 5e-11\nv 176 336 176 176 0 0 40 10 0 0 0.5\nr 176 176 336 176 0 1000\nr 336 176 336 336 0 1000\nw 176 336 336 336 0\ng 176 336 176 368 0 0\n207 336 176 400 176 4 out\n"
+          }
+        },
+        {
+          "description": "An inverting amplifier, gain -2: the op-amp - input is at (208, 80), + at (208, 112), output at (352, 96)",
+          "params": {
+            "title": "Inverting amplifier",
+            "format": "circuitjs-text",
+            "text": "$ 1 0.000005 10 50 5 50 5e-11\nv 64 208 64 80 0 0 40 1 0 0 0.5\nr 64 80 208 80 0 10000\na 208 96 352 96 0 15 -15\nw 208 80 208 32 0\nr 208 32 352 32 0 20000\nw 352 32 352 96 0\nw 208 112 208 208 0\nw 64 208 208 208 0\ng 208 208 208 240 0 0\n207 352 96 400 96 4 out\n"
+          }
+        },
+        {
+          "description": "An LED with a series resistor",
+          "params": {
+            "title": "LED and resistor",
+            "format": "circuitjs-text",
+            "text": "$ 1 0.000005 10 50 5 50 5e-11\nv 64 208 64 80 0 0 40 5 0 0 0.5\nr 64 80 208 80 0 330\n162 208 80 208 208 2 default-led 1 0 0 0.01\nw 64 208 208 208 0\ng 208 208 208 240 0 0\n207 208 80 256 80 4 led\n"
           }
         }
       ],
@@ -233,6 +250,7 @@
           },
           "text": {
             "type": "string",
+            "description": "Same formats as the text of create_circuit.",
             "minLength": 1,
             "maxLength": 20000
           }
