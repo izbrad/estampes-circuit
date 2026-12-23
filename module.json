@@ -112,6 +112,7 @@
     {
       "id": "create_circuit",
       "title": "Create a circuit to simulate",
+      "keywords": ["simulate", "run", "try it", "voltage", "voltage divider", "RC", "模擬", "跑跑看", "試試看", "分壓", "電壓", "充放電"],
       "description": "Store a new circuit (CircuitJS1 XML as exportCircuit returns it, or the older text format). Returns the new instance id. It is only simulated in the panel: open it with manage_surface_panels {action: \"open\", module: \"io.github.raymond017055.circuit\", panel: \"view-circuit-panel\"}, then read the voltages with models.get once the report has them. Only labelled nodes (LabeledNodeElm) get voltages.",
       "target": "none",
       "needs": [
