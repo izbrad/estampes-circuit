@@ -99,7 +99,7 @@ node $E inbox                             # should list: ok io.github.raymond017
 - `node glue-guard-test.mjs` — 17 unit cases for `glue.js` with a fake channel and a fake simulator (no Estampes, no browser).
 - `node offline-test.mjs` — 7 unit cases for `offline.js`.
 - `tools/composite-test.js` — load it in a page with the real simulator (`tools/glue-real-sim.mjs`) and run `await compositeTest()`. A unijunction oscillator must give a period of about 0.72 ms; without its internal VCCS it does not oscillate. CircuitJS1 logs `failed to create VCCSElm in CompositeElm` once at startup for a sample it throws away; that is harmless, and the panel says so instead.
-- `node scripts/estampes-module.js test <path>/module.json` — the Estampes author tool; the 3 examples pass.
+- `node scripts/estampes-module.js test <path>/module.json` — the Estampes author tool; the 6 examples pass.
 - `tools/glue-real-sim.mjs` — serves a build as a plain page with a fake channel, to try the real simulator by hand. Test only.
 - `tools/local-host.mjs`, `tools/live-host.mjs` — start a real Estampes server with the module installed and signed with a throwaway local key, for a local page or a real chat host behind a tunnel. Copy them into an Estampes checkout and run them from there (they use its `node_modules`). Test only. `live-host.mjs` requires an access key and never prints it.
 - `examples/` — circuits used in the tests (an RC step: 10 kΩ, 100 µF, 5 V; a voltage divider). The RC step uses a 0.1 ms time step: with the CircuitJS1 default of 5 µs, a circuit that takes about a second to settle runs at a few percent of real time in the panel, and the current dots move in jumps.

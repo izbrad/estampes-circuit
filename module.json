@@ -111,7 +111,7 @@
   "capabilities": [
     {
       "id": "create_circuit",
-      "title": "Create a circuit",
+      "title": "Create a circuit to simulate",
       "description": "Store a new circuit (CircuitJS1 XML as exportCircuit returns it, or the older text format). Returns the new instance id. It is only simulated in the panel: open it with manage_surface_panels {action: \"open\", module: \"io.github.raymond017055.circuit\", panel: \"view-circuit-panel\"}, then read the voltages with models.get once the report has them. Only labelled nodes (LabeledNodeElm) get voltages.",
       "target": "none",
       "needs": [
@@ -143,6 +143,7 @@
           },
           "text": {
             "type": "string",
+            "description": "One element per line in the text format. Write values as plain numbers: 1k is read as 1, without an error. DC source: \"v x1 y1 x2 y2 0 0 40 VOLTS 0 0 0.5\". Sine source: \"v x1 y1 x2 y2 0 1 HZ PEAK 0 0 0.5\" (peak, not RMS). (x2, y2) is the + end; the number after VOLTS or PEAK is an offset added to it. Resistor: \"r x1 y1 x2 y2 0 OHMS\". Capacitor: \"c x1 y1 x2 y2 0 FARADS 0\". Inductor: \"l x1 y1 x2 y2 0 HENRIES 0\". Diode: \"d x1 y1 x2 y2 0\", conducts from (x1, y1) to (x2, y2). LED: \"162 x1 y1 x2 y2 2 default-led 1 0 0 0.01\". Ideal op-amp: \"a x1 y1 x2 y2 0 15 -15\", the last two are the highest and lowest output voltage. (x2, y2) is the output. (x1, y1) is midway between the two inputs and is not a pin: drawn left to right, the - input is at (x1, y1-16) and the + input at (x1, y1+16). Wire: \"w x1 y1 x2 y2 0\". Ground: \"g x1 y1 x2 y2 0 0\". Label: \"207 x1 y1 x2 y2 4 NAME\". Ground and labels connect only at (x1, y1); labels with the same name are connected. Things connect only where their end points are the same point. A wire that passes over a point is not connected to it: end the wire there and start another. Draw each wire once; a loop made only of wires stops the simulator. Every circuit needs a ground, and a label on each voltage you want to read. XML names: <v wf=\"0\" maxv=\"VOLTS\"/> DC, <v wf=\"1\" fr=\"HZ\" maxv=\"PEAK\"/> sine, <a f=\"0\" ma=\"15\" mi=\"-15\"/>, <LED f=\"0\"/>, each with x=\"x1 y1 x2 y2\". Elements the simulator cannot read are dropped without an error.",
             "minLength": 1,
             "maxLength": 20000
           }
@@ -167,17 +168,41 @@
       ],
       "examples": [
         {
-          "description": "A voltage divider in the older text format",
+          "description": "A voltage divider; out reads 5 V. In the v line, 40 is the frequency (unused for DC), 10 the volts, and the 0 after it an offset added to the volts. Draw each wire once, or the simulator stops.",
           "params": {
             "title": "Voltage divider",
             "format": "circuitjs-text",
-            "text": "$ 1 0.000005 10 50 5 50 5e-11\nv 176 336 176 176 0 0 40 10 0 0 0.5\nr 176 176 336 176 0 1000\nr 336 176 336 336 0 1000\nw 176 336 336 336 0\n"
+            "text": "$ 1 0.000005 10 50 5 50 5e-11\nv 176 336 176 176 0 0 40 10 0 0 0.5\nr 176 176 336 176 0 1000\nr 336 176 336 336 0 1000\nw 176 336 336 336 0\ng 176 336 176 368 0 0\n207 336 176 400 176 4 out\n"
+          }
+        },
+        {
+          "description": "An inverting amplifier, gain -2: the op-amp - input is at (208, 80), + at (208, 112), output at (352, 96)",
+          "params": {
+            "title": "Inverting amplifier",
+            "format": "circuitjs-text",
+            "text": "$ 1 0.000005 10 50 5 50 5e-11\nv 64 208 64 80 0 0 40 1 0 0 0.5\nr 64 80 208 80 0 10000\na 208 96 352 96 0 15 -15\nw 208 80 208 32 0\nr 208 32 352 32 0 20000\nw 352 32 352 96 0\nw 208 112 208 208 0\nw 64 208 208 208 0\ng 208 208 208 240 0 0\n207 352 96 400 96 4 out\n"
+          }
+        },
+        {
+          "description": "An RC low-pass at its corner frequency: a 1 V peak, 1 kHz sine in, about 0.7 V peak out. The report gives the voltage at the moment it was taken, not the peak.",
+          "params": {
+            "title": "RC low-pass",
+            "format": "circuitjs-text",
+            "text": "$ 1 0.000005 10 50 5 50 5e-11\nv 64 208 64 80 0 1 1000 1 0 0 0.5\nr 64 80 208 80 0 1591.5\nc 208 80 208 208 0 1e-7 0\nw 64 208 208 208 0\ng 208 208 208 240 0 0\n207 208 80 256 80 4 out\n"
+          }
+        },
+        {
+          "description": "An LED with a series resistor",
+          "params": {
+            "title": "LED and resistor",
+            "format": "circuitjs-text",
+            "text": "$ 1 0.000005 10 50 5 50 5e-11\nv 64 208 64 80 0 0 40 5 0 0 0.5\nr 64 80 208 80 0 330\n162 208 80 208 208 2 default-led 1 0 0 0.01\nw 64 208 208 208 0\ng 208 208 208 240 0 0\n207 208 80 256 80 4 led\n"
           }
         }
       ],
       "profile": {
-        "whenToUse": "The user wants a circuit kept so it can be simulated, shown and discussed later.",
-        "whenNotToUse": "Just answering a question about a circuit without keeping it.",
+        "whenToUse": "The user wants to run or simulate a circuit (\"try it\", \"run it\"), or to keep one to show and discuss later.",
+        "whenNotToUse": "A calculation answers the question and the user did not ask to run, try or keep a circuit.",
         "cost": {
           "latency": "instant"
         },
@@ -233,6 +258,7 @@
           },
           "text": {
             "type": "string",
+            "description": "Same formats as the text of create_circuit.",
             "minLength": 1,
             "maxLength": 20000
           }
