@@ -143,7 +143,7 @@
           },
           "text": {
             "type": "string",
-            "description": "Op-amp (ideal): \"a x1 y1 x2 y2 0 15 -15\", or XML <a x=\"x1 y1 x2 y2\" f=\"0\" ma=\"15\" mi=\"-15\"/>. (x2, y2) is the output. (x1, y1) is midway between the two inputs and is not a pin: drawn left to right, the - input is at (x1, y1-16) and the + input at (x1, y1+16). LED: \"162 x1 y1 x2 y2 2 default-led 1 0 0 0.01\", or XML <LED x=\"x1 y1 x2 y2\" f=\"0\"/>; \"d\" is an ordinary diode. Wires join only at their ends. Elements the simulator cannot read are dropped without an error.",
+            "description": "One element per line in the text format: DC source: \"v x1 y1 x2 y2 0 0 40 VOLTS 0 0 0.5\". Sine source: \"v x1 y1 x2 y2 0 1 HZ PEAK 0 0 0.5\" (peak, not RMS). (x2, y2) is the + end; the number after VOLTS or PEAK is an offset added to it. Resistor: \"r x1 y1 x2 y2 0 OHMS\". Capacitor: \"c x1 y1 x2 y2 0 FARADS 0\". Inductor: \"l x1 y1 x2 y2 0 HENRIES 0\". Diode: \"d x1 y1 x2 y2 0\", conducts from (x1, y1) to (x2, y2). LED: \"162 x1 y1 x2 y2 2 default-led 1 0 0 0.01\". Ideal op-amp: \"a x1 y1 x2 y2 0 15 -15\", the last two are the highest and lowest output voltage. (x2, y2) is the output. (x1, y1) is midway between the two inputs and is not a pin: drawn left to right, the - input is at (x1, y1-16) and the + input at (x1, y1+16). Wire: \"w x1 y1 x2 y2 0\". Ground: \"g x1 y1 x2 y2 0 0\". Label: \"207 x1 y1 x2 y2 4 NAME\". Ground and labels connect only at (x1, y1); labels with the same name are connected. Things connect only where their end points are the same point. A wire that passes over a point is not connected to it: end the wire there and start another. Draw each wire once; a loop made only of wires stops the simulator. Every circuit needs a ground, and a label on each voltage you want to read. XML names: <v wf=\"0\" maxv=\"VOLTS\"/> DC, <v wf=\"1\" fr=\"HZ\" maxv=\"PEAK\"/> sine, <a f=\"0\" ma=\"15\" mi=\"-15\"/>, <LED f=\"0\"/>, each with x=\"x1 y1 x2 y2\". Elements the simulator cannot read are dropped without an error.",
             "minLength": 1,
             "maxLength": 20000
           }
@@ -181,6 +181,14 @@
             "title": "Inverting amplifier",
             "format": "circuitjs-text",
             "text": "$ 1 0.000005 10 50 5 50 5e-11\nv 64 208 64 80 0 0 40 1 0 0 0.5\nr 64 80 208 80 0 10000\na 208 96 352 96 0 15 -15\nw 208 80 208 32 0\nr 208 32 352 32 0 20000\nw 352 32 352 96 0\nw 208 112 208 208 0\nw 64 208 208 208 0\ng 208 208 208 240 0 0\n207 352 96 400 96 4 out\n"
+          }
+        },
+        {
+          "description": "An RC low-pass at its corner frequency: a 1 V peak, 1 kHz sine in, about 0.7 V peak out",
+          "params": {
+            "title": "RC low-pass",
+            "format": "circuitjs-text",
+            "text": "$ 1 0.000005 10 50 5 50 5e-11\nv 64 208 64 80 0 1 1000 1 0 0 0.5\nr 64 80 208 80 0 1591.5\nc 208 80 208 208 0 1e-7 0\nw 64 208 208 208 0\ng 208 208 208 240 0 0\n207 208 80 256 80 4 out\n"
           }
         },
         {
