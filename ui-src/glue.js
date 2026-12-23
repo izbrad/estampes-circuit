@@ -28,6 +28,30 @@
   // The export also holds simulation state (a capacitor's voltage, a gate's output), so while running its text changes without an
   // edit. CircuitJS1 analyzes the circuit again after an edit and not for such a change, which tells the two apart.
   var analyzed = false;        // analyzed since the last load or report
+  // What CircuitJS1 says is wrong: why it stopped by itself ("max current exceeded"), or "2 bad connections". Its JavaScript interface
+  // has no call for this; it only draws the text on its canvas, so it is read there. If the text is not found, a stop on an error is
+  // still reported, without the reason.
+  var MAX_PROBLEM = 120;       // the model's limit for `report.problem`
+  var drawnStop = "", drawnBad = ""; // seen since the last display update
+  var errorStop = false;       // stopped on an error, and not run since
+  var problem = "";            // as of the last display update
+  var lastProblem = "";        // in the last report
+
+  function atBottom(context, y) {
+    try { return Math.abs(context.canvas.height - (y + 10) * context.getTransform().d) < 2; } catch (e) { return false; }
+  }
+
+  function watchText() {
+    var proto = window.CanvasRenderingContext2D && window.CanvasRenderingContext2D.prototype;
+    if (!proto || !proto.fillText) return;
+    var fillText = proto.fillText;
+    proto.fillText = function (text, x, y) {
+      if (/^\d+ bad connections?$/.test(text)) drawnBad = text;
+      // CircuitJS1 draws the reason for a stop at the bottom left (UIManager.drawBottomArea) and nothing else there.
+      else if (x === 10 && sim && !sim.isRunning() && atBottom(this, y)) drawnStop = String(text);
+      return fillText.apply(this, arguments);
+    };
+  }
 
   function note(text, kind) {
     var el = document.getElementById("est-note");
@@ -48,6 +72,8 @@
       return;
     }
     loading = true;
+    errorStop = false;
+    problem = lastProblem = (data.report && data.report.problem) || ""; // a problem already stored is not reported again
     try {
       sim.importCircuit(data.text, false);
     } catch (e) {
@@ -99,13 +125,18 @@
   // CircuitJS1 hooks (documented in its js-interface.html). It analyzes a circuit only while running, so an edit made
   // while stopped calls none of these except onupdate.
   function watchSteps() {
-    sim.onanalyze = function () { stepped = false; analyzed = true; };
+    sim.onanalyze = function () { stepped = false; analyzed = true; errorStop = false; };
     sim.ontimestep = function () { stepped = true; solvedText = null; };
-    sim.onupdate = function () {
-      if (!stepped || solvedText !== null || sim.isRunning()) return;
-      if (stoppedOnError()) { stepped = false; return; }
-      try { solvedText = sim.exportCircuit(); } catch (e) { /* tried again at the next update */ }
+    sim.onupdate = function () { // after the drawing
+      holdSolved();
+      problem = (drawnStop || (errorStop ? "the simulator stopped on an error" : drawnBad)).slice(0, MAX_PROBLEM);
+      drawnStop = drawnBad = "";
     };
+    function holdSolved() {
+      if (!stepped || solvedText !== null || sim.isRunning()) return;
+      if (stoppedOnError()) { stepped = false; errorStop = true; return; }
+      try { solvedText = sim.exportCircuit(); } catch (e) { /* tried again at the next update */ }
+    }
   }
 
   function voltagesCurrent(text, running) {
@@ -121,7 +152,7 @@
     // A change that needs no analysis (a display option) made while running is stored with the next 30 s report, or at Stop.
     var edited = key !== lastKey && (!running || analyzed || running !== lastRunning);
     var current = voltagesCurrent(text, running);
-    var refresh = (running && now - lastReportAt >= RUNNING_REPORT_MS) || (voltagesLeftOut && current);
+    var refresh = (running && now - lastReportAt >= RUNNING_REPORT_MS) || (voltagesLeftOut && current) || problem !== lastProblem;
     if (!edited && !refresh) return;
     if (text.length > MAX_TEXT) {
       note("This circuit is " + text.length + " characters; Estampes keeps at most " + MAX_TEXT + ", so this change is not saved.", "error");
@@ -132,12 +163,10 @@
     }
     var time = 0;
     try { time = Math.max(0, Math.min(1000000, Number(sim.getTime()) || 0)); } catch (e) { time = 0; }
-    estampes.report({
-      title: record.title,
-      format: "circuitjs-xml",
-      text: text,
-      report: { basedOnRevision: revision, running: running, time: time, nodes: current ? nodes() : [] }
-    });
+    var report = { basedOnRevision: revision, running: running, time: time, nodes: current ? nodes() : [] };
+    if (problem) report.problem = problem;
+    estampes.report({ title: record.title, format: "circuitjs-xml", text: text, report: report });
+    lastProblem = problem;
     voltagesLeftOut = !current;
     if (reported[reported.length - 1] !== text) {
       reported.push(text);
@@ -178,6 +207,7 @@
     if (hasInit) load(record);
   };
 
+  watchText();
   setInterval(check, CHECK_MS);
   estampes.ready();
 })();

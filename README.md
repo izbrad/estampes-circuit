@@ -17,11 +17,12 @@ A third-party [Estampes](https://github.com/Curium-3391/Estampes) module that ke
 
 ## How it works
 
-- A model `circuit` stores `title`, the circuit `text` (CircuitJS1 XML or the older text format, up to 20,000 characters) and a small `report` from the simulator (running, time, labelled node voltages).
+- A model `circuit` stores `title`, the circuit `text` (CircuitJS1 XML or the older text format, up to 20,000 characters) and a small `report` from the simulator (running, time, labelled node voltages, and what the simulator says is wrong, if anything).
 - Capabilities: `create_circuit`, `save_circuit` (store a new version) and a view `view-circuit-panel`.
 - `ui-src/glue.js` connects CircuitJS1 to the Estampes view channel (`estampes.ui/1`). It loads the stored circuit into the simulator, stores the person's edits, and refreshes the report about every 30 s while running.
 - `ui-src/offline.js` answers what CircuitJS1 asks for at startup and cannot get in a panel without network: its translated texts (the panel is in English), its list of examples and its side panel and About frames. Nothing is sent, and the sandbox is unchanged. "Import From Dropbox" and "Export As Link" are hidden because they cannot work there.
 - An empty `nodes` list in the report means there are no labelled nodes, the circuit was edited and not simulated since, or the simulator stopped on an error. It never carries voltages of an older circuit.
+- `report.problem` is there only when CircuitJS1 shows a problem, for example `max current exceeded` or `2 bad connections`. CircuitJS1 has no call for it, so `glue.js` reads the text it draws on its canvas; if that text changes in a later version, a stop on an error is still reported, without the reason.
 
 ## Install
 
@@ -96,7 +97,7 @@ node $E inbox                             # should list: ok io.github.raymond017
 
 ## Tests
 
-- `node glue-guard-test.mjs` — 17 unit cases for `glue.js` with a fake channel and a fake simulator (no Estampes, no browser).
+- `node glue-guard-test.mjs` — 22 unit cases for `glue.js` with a fake channel and a fake simulator (no Estampes, no browser).
 - `node offline-test.mjs` — 7 unit cases for `offline.js`.
 - `tools/composite-test.js` — load it in a page with the real simulator (`tools/glue-real-sim.mjs`) and run `await compositeTest()`. A unijunction oscillator must give a period of about 0.72 ms; without its internal VCCS it does not oscillate. CircuitJS1 logs `failed to create VCCSElm in CompositeElm` once at startup for a sample it throws away; that is harmless, and the panel says so instead.
 - `node scripts/estampes-module.js test <path>/module.json` — the Estampes author tool; the 3 examples pass.

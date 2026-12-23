@@ -15,7 +15,11 @@ function setup() {
     setSimRunning(on) { if (on && this.error) return; this.running = on; },
     importCircuit(t) { imports.push(t); this.text = t; } };
   const estampes = { on(n, f) { handlers[n] = f; }, ready() {}, report(d) { reports.push(d); } };
-  const window = {};
+  // A canvas that CircuitJS1 draws its messages on: 400 px high at a scale of 2.
+  function CanvasRenderingContext2D() { this.canvas = { height: 800 }; }
+  Object.assign(CanvasRenderingContext2D.prototype, { fillText() {}, getTransform: () => ({ d: 2 }) });
+  const window = { CanvasRenderingContext2D }, canvas = new CanvasRenderingContext2D();
+  const draw = (text, x = 10, y = 390) => canvas.fillText(text, x, y);
   const ctx = { window, estampes, document: { getElementById: () => null }, Date: { now: () => now },
     setInterval: (f) => { tick = f; }, setTimeout: (f, ms) => timers.push(f), Math, Number, String, isFinite };
   vm.runInNewContext(src, ctx);
@@ -24,7 +28,7 @@ function setup() {
   const check = (advanceMs = 3000) => { now += advanceMs; tick(); };
   // What the simulator does in one display update (UIManager.updateCircuit): while running it analyzes an edited circuit and steps; stopped, it only draws.
   const frame = (edited = false, volts = sim.volts) => { if (sim.running) { if (edited) sim.onanalyze?.(sim); sim.volts = volts; sim.ontimestep?.(sim); } sim.onupdate?.(sim); };
-  return { handlers, reports, imports, sim, flush, check, frame };
+  return { handlers, reports, imports, sim, flush, check, frame, draw };
 }
 const rec = (text) => ({ title: "T", format: "circuitjs-xml", text, report: { basedOnRevision: 1, running: true, time: 0, nodes: [] } });
 
@@ -170,6 +174,48 @@ test("Stop by the person: the simulator stays stopped", () => {
   const h = started();
   h.sim.running = false; h.frame(); assert.equal(h.sim.running, false);
   h.check(); h.frame(); assert.equal(h.sim.running, false); assert.deepEqual(volts(h), [5]);
+});
+
+const problem = (h) => h.reports.at(-1).report.problem;
+
+test("stopped by itself with a message: the reason is in the report, and gone once it runs", () => {
+  const h = started();
+  h.sim.error = true; h.sim.running = false; h.draw("max current exceeded"); h.frame(); h.check();
+  assert.equal(problem(h), "max current exceeded"); assert.deepEqual(volts(h), []);
+  const n = h.reports.length;
+  for (let i = 0; i < 5; i++) { h.draw("max current exceeded"); h.frame(); h.check(); }
+  assert.equal(h.reports.length, n);
+  h.sim.text = "fixed"; h.sim.error = false; h.sim.running = true; h.frame(true, 6); h.check();
+  assert.equal("problem" in h.reports.at(-1).report, false); assert.deepEqual(volts(h), [6]);
+});
+
+test("stopped by itself, message not found: the stop is still reported", () => {
+  const h = started();
+  h.sim.error = true; h.sim.running = false; h.frame(); h.check();
+  assert.equal(problem(h), "the simulator stopped on an error");
+  const n = h.reports.length;
+  for (let i = 0; i < 5; i++) { h.frame(); h.check(); }
+  assert.equal(h.reports.length, n);
+});
+
+test("bad connections: reported soon after loading, once, with the voltages", () => {
+  const h = started();
+  for (let i = 0; i < 5; i++) { h.draw("2 bad connections", 300, 380); h.frame(); h.check(); }
+  assert.equal(h.reports.length, 1); assert.equal(problem(h), "2 bad connections"); assert.deepEqual(volts(h), [5]);
+});
+
+test("a problem that is already stored: not reported again after a reload of the panel", () => {
+  const h = setup(), data = rec("A"); data.report.problem = "1 bad connection";
+  h.handlers.init({ revision: 1, data }); h.flush();
+  h.draw("1 bad connection", 300, 380); h.frame(); h.check();
+  assert.equal(h.reports.length, 0);
+});
+
+test("other text on the canvas, and Stop by the person: no problem", () => {
+  const h = started();
+  h.draw("t = 1 s", 300, 380); h.draw("a label", 10, 100);
+  h.sim.running = false; h.draw("a label", 10, 100); h.frame(); h.check();
+  assert.equal("problem" in h.reports.at(-1).report, false); assert.deepEqual(volts(h), [5]);
 });
 
 for (const [s, n] of results) console.log(s, n);
