@@ -111,7 +111,7 @@
   "capabilities": [
     {
       "id": "create_circuit",
-      "title": "Create a circuit",
+      "title": "Create a circuit to simulate",
       "description": "Store a new circuit (CircuitJS1 XML as exportCircuit returns it, or the older text format). Returns the new instance id. It is only simulated in the panel: open it with manage_surface_panels {action: \"open\", module: \"io.github.raymond017055.circuit\", panel: \"view-circuit-panel\"}, then read the voltages with models.get once the report has them. Only labelled nodes (LabeledNodeElm) get voltages.",
       "target": "none",
       "needs": [
@@ -167,16 +167,16 @@
       ],
       "examples": [
         {
-          "description": "A voltage divider in the older text format",
+          "description": "A voltage divider; out reads 5 V. In the v line, 40 is the frequency (unused for DC), 10 the volts, and the 0 after it an offset added to the volts. Draw each wire once, or the simulator stops.",
           "params": {
             "title": "Voltage divider",
             "format": "circuitjs-text",
-            "text": "$ 1 0.000005 10 50 5 50 5e-11\nv 176 336 176 176 0 0 40 10 0 0 0.5\nr 176 176 336 176 0 1000\nr 336 176 336 336 0 1000\nw 176 336 336 336 0\n"
+            "text": "$ 1 0.000005 10 50 5 50 5e-11\nv 176 336 176 176 0 0 40 10 0 0 0.5\nr 176 176 336 176 0 1000\nr 336 176 336 336 0 1000\nw 176 336 336 336 0\ng 176 336 176 368 0 0\n207 336 176 400 176 4 out\n"
           }
         }
       ],
       "profile": {
-        "whenToUse": "The user wants a circuit kept so it can be simulated, shown and discussed later.",
+        "whenToUse": "The user wants to run a circuit (\"try it\", \"what voltage do I get\"), or to keep one to show and discuss later.",
         "whenNotToUse": "Just answering a question about a circuit without keeping it.",
         "cost": {
           "latency": "instant"
